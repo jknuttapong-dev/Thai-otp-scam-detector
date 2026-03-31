@@ -1,0 +1,178 @@
+PROJECT SUMMARY
+OTP Scam Detection & Risk Scoring
+
+1. Project Overview
+- This project is a Streamlit app for detecting Thai OTP scam / social engineering messages.
+- It combines 2 approaches:
+  1. NLP text features using TF-IDF
+  2. Behavioral rules for OTP-request patterns, urgency, call-to-action, and safe signals
+- Goal: classify input Thai SMS/chat text into a risk score and explain why the score was assigned.
+
+2. Current Product Direction
+- The UI was intentionally simplified into a minimalist, clean, product-style screening page.
+- Main UI now contains only:
+  - Header: "OTP Scam Detection & Risk Scoring System"
+  - Text area for user input
+  - One button to analyze the message
+  - Risk output banner with clear red / yellow / green state
+  - Explainable AI details hidden inside an expander
+- This is no longer the earlier "hackathon dashboard" style UI.
+
+3. Source of Truth
+- The main source of truth is app.py
+- README.md may contain some older wording from a previous UI iteration, so prefer app.py when there is any mismatch.
+
+4. Project Files
+- app.py
+  Main application, model training, prediction, behavioral rules, UI rendering.
+- dataset.csv
+  Thai curated dataset with 40 rows for prototype/demo use.
+- requirements.txt
+  Python dependencies.
+- README.md
+  Basic setup/run notes.
+
+5. Core App Flow
+- Streamlit starts app.py
+- app.py looks for dataset.csv
+- If dataset.csv is missing, app.py auto-creates a default dataset from embedded rows
+- Model is trained once and cached
+- User enters Thai message text
+- App converts text into:
+  - TF-IDF vector
+  - behavioral score from rules
+- Logistic Regression predicts probability of scam
+- App shows:
+  - risk banner
+  - Explainable AI details in expander
+
+6. Important Backend Functions in app.py
+- create_default_dataset(dataset_path)
+  Auto-creates dataset.csv from embedded default Thai rows if file is missing.
+- load_dataset(dataset_path)
+  Reads dataset and validates required columns: text, label
+- resolve_dataset_path()
+  Finds dataset.csv or creates it automatically
+- thai_tokenizer(text)
+  Uses PyThaiNLP if installed; otherwise uses regex fallback tokenizer
+- analyze_behavioral_patterns(text)
+  Rule-based analysis of suspicious behaviors:
+  - OTP request keywords
+  - urgency / time pressure
+  - call to action
+  - safe signals such as "ห้ามเปิดเผย", "อย่าแจ้ง"
+- extract_behavioral_features(text)
+  Returns only the behavioral score for model training/inference
+- normalize_labels(labels)
+  Converts labels into 0/1
+- train_model(dataset_path)
+  Trains TF-IDF + behavioral feature + Logistic Regression
+- build_feature_vector(text, vectorizer)
+  Builds inference-time feature vector from TF-IDF + behavioral score
+- predict_risk(text, artifacts)
+  Returns risk score and rule details
+- render_risk_banner(...)
+  Main visible output for end users
+- render_detection_summary(...)
+  Summarizes risk/safe/suppressed signals
+- render_behavioral_breakdown(...)
+  Shows detailed rule breakdown and behavioral score
+- main()
+  App entry point and page orchestration
+
+7. Model / Scoring Logic
+- Model type: Logistic Regression
+- Text representation: TF-IDF with Thai tokenization
+- Extra feature: 1 behavioral score appended to TF-IDF features
+- Label meaning:
+  - 1 = scam / risky
+  - 0 = safe / normal / warning message
+- Behavioral rules:
+  - OTP Request Keywords => positive risk weight
+  - Urgency / Time Constraint => positive risk weight
+  - Call To Action => positive risk weight
+  - Safe Signal / Warning => negative weight
+- Important false-positive guard:
+  if OTP-related content appears together with safe warning language, the OTP-request rule can be suppressed so legitimate warning messages are not scored too aggressively.
+
+8. Dataset Notes
+- Current dataset size: 40 rows
+- Language: Thai
+- Intended use: prototype / demo / hackathon
+- File format:
+  text,label
+- If dataset.csv is deleted, the app should still run because it recreates a default dataset automatically.
+
+9. Dependencies
+- streamlit
+- numpy
+- pandas
+- scikit-learn
+- pythainlp
+
+10. Fallback / Resilience Behavior
+- If PyThaiNLP is not installed:
+  - app still runs
+  - tokenizer falls back to a regex-based tokenizer
+- If dataset.csv is missing:
+  - app auto-creates dataset.csv
+- This was done to reduce demo-time failures
+
+11. Current UI Behavior
+- User pastes Thai SMS/chat text into a text area
+- Clicks analyze button
+- App shows a clear risk banner:
+  - High Risk
+  - Medium Risk
+  - Safe
+- Explainable AI is hidden behind:
+  "🔍 ดูเบื้องหลังการวิเคราะห์ (Explainable AI)"
+- This expander contains:
+  - signal summary
+  - behavioral rule breakdown
+  - behavioral score
+
+12. How to Run
+- Recommended command:
+  C:\Users\nut\anaconda3\python.exe -m streamlit run app.py
+- Alternative:
+  streamlit run app.py
+
+13. Verification Already Done
+- app.py compiles successfully
+- train_model(resolve_dataset_path()) succeeds
+- prediction path succeeds
+- Streamlit app startup was verified with a headless run and HTTP 200 response
+
+14. Things NOT To Change Accidentally
+- Do not break dataset auto-create behavior
+- Do not remove fallback tokenizer behavior unless environment guarantees PyThaiNLP
+- Do not change behavioral scoring logic unless explicitly asked
+- Do not reintroduce the old heavy dashboard-style UI unless requested
+
+15. Suggested Tasks For Another AI
+- Review for bugs or edge cases
+- Improve README so it matches the current minimalist UI exactly
+- Suggest stronger Thai scam examples and safer examples
+- Improve model quality without breaking the lightweight prototype setup
+- Add tests for:
+  - dataset auto-create
+  - safe-signal suppression
+  - tokenizer fallback
+  - risk prediction on representative messages
+
+16. Suggested Prompt To Give Another AI
+You are reading a Streamlit prototype for Thai OTP scam detection.
+Please inspect app.py as the main source of truth.
+Focus on:
+- backend correctness
+- behavioral scoring logic
+- false positives / false negatives
+- UI clarity
+- potential bugs
+- practical improvements that keep the project lightweight and demo-safe
+
+Important:
+- dataset.csv may be auto-created by the app
+- PyThaiNLP is optional because fallback tokenizer exists
+- current UI is intentionally minimalist, not dashboard-style
